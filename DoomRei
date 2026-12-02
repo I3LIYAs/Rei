@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>GAME CUP — DOOM (1993)</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <link rel="stylesheet" href="https://v8.js-dos.com/latest/js-dos.css" />
+  <script src="https://v8.js-dos.com/latest/js-dos.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      background: #090909;
+      color: #f0f0f0;
+      font-family: 'Courier New', Courier, monospace;
+      overflow: hidden;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* نوار بالایی */
+    #topbar {
+      height: 40px;
+      min-height: 40px;
+      background: #141414;
+      border-bottom: 2px solid #8c0000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      gap: 6px;
+      z-index: 30;
+    }
+
+    .brand {
+      color: #ff3b3b;
+      font-weight: 900;
+      font-size: 13px;
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      background: #242424;
+      color: #e5e5e5;
+      border: 1px solid #444;
+      border-radius: 4px;
+      height: 26px;
+      padding: 0 8px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .mini-btn:active, .mini-btn.active {
+      background: #8c0000;
+      border-color: #ff4444;
+      color: #fff;
+    }
+
+    #ad-btn {
+      background: #7a0000;
+      border-color: #ff4444;
+      color: #fff;
+    }
+
+    /* بخش اصلی چیدمان بازی و کنترلر */
+    #workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      width: 100%;
+    }
+
+    /* صفحه نمایش دووم */
+    #stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #dos-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    #dos-container canvas {
+      image-rendering: pixelated;
+    }
+
+    /* لایه شروع و خطا */
+    #splash {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, #2a0404 0%, #090909 75%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 25;
+    }
+
+    #splash h1 {
+      margin: 0 0 8px;
+      font-size: 32px;
+      color: #ff2e2e;
+      letter-spacing: 3px;
+      text-shadow: 0 0 18px rgba(255, 30, 30, 0.55);
+    }
+
+    #splash-msg {
+      margin: 0 0 18px;
+      font-size: 13px;
+      color: #ccc;
+      max-width: 300px;
+      line-height: 1.6;
+    }
+
+    #play-btn {
+      background: linear-gradient(180deg, #cc0000, #770000);
+      color: #fff;
+      border: 2px solid #ff5555;
+      border-radius: 6px;
+      padding: 13px 30px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(255, 0, 0, 0.35);
+    }
+
+    #play-btn:active {
+      transform: scale(0.95);
+    }
+
+    #play-btn:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+
+    /* نوار اسلحه‌ها و حرکت جانبی */
+    #aux-bar {
+      height: 36px;
+      min-height: 36px;
+      background: #121212;
+      border-top: 1px solid #2a2a2a;
+      border-bottom: 1px solid #222;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      gap: 4px;
+    }
+
+    .aux-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .wep-btn {
+      width: 28px;
+      height: 26px;
+      padding: 0;
+    }
+
+    /* دسته لمسی پایین صفحه */
+    #gamepad {
+      height: 175px;
+      min-height: 175px;
+      background: #111;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px;
+      z-index: 20;
+    }
+
+    /* جوی‌استیک ۸ جهته */
+    #stick-base {
+      width: 142px;
+      height: 142px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #1e1e1e 40%, #141414 100%);
+      border: 2px solid #3a3a3a;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.8);
+    }
+
+    .dir-mark {
+      position: absolute;
+      color: #555;
+      font-size: 11px;
+      font-weight: bold;
+      pointer-events: none;
+    }
+    .dir-u { top: 6px; }
+    .dir-d { bottom: 6px; }
+    .dir-l { left: 8px; }
+    .dir-r { right: 8px; }
+
+    #stick-knob {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #555, #252525);
+      border: 2px solid #777;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.7);
+      transform: translate(0px, 0px);
+      pointer-events: none;
+    }
+
+    /* دکمه‌های اکشن سمت راست */
+    #action-cluster {
+      position: relative;
+      width: 156px;
+      height: 144px;
+    }
+
+    .pad-btn {
+      position: absolute;
+      border-radius: 50%;
+      font-family: inherit;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #555;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    #btn-fire {
+      width: 84px;
+      height: 84px;
+      right: 0;
+      bottom: 6px;
+      background: radial-gradient(circle at 35% 35%, #d61a1a, #6b0000);
+      border-color: #ff5c5c;
+      font-size: 15px;
+      box-shadow: 0 0 16px rgba(220, 0, 0, 0.35);
+    }
+
+    #btn-fire.pressed {
+      transform: scale(0.92);
+      background: #ff2222;
+    }
+
+    #btn-use {
+      width: 60px;
+      height: 60px;
+      left: 6px;
+      top: 10px;
+      background: radial-gradient(circle at 35% 35%, #b87b00, #5c3c00);
+      border-color: #ffcc44;
+      font-size: 12px;
+    }
+
+    #btn-use.pressed {
+      transform: scale(0.92);
+      background: #e69c00;
+    }
+
+    #btn-enter {
+      width: 48px;
+      height: 48px;
+      right: 12px;
+      top: 0;
+      background: #222;
+      border-color: #666;
+      font-size: 10px;
+    }
+
+    #btn-enter.pressed {
+      background: #444;
+      transform: scale(0.92);
+    }
+
+    /* بهینه‌سازی حالت افقی (Landscape) در موبایل */
+    @media (orientation: landscape) and (max-height: 540px) {
+      #topbar { height: 32px; min-height: 32px; }
+      #aux-bar { display: none; }
+      #workspace {
+        flex-direction: row;
+        position: relative;
+      }
+      #gamepad {
+        position: absolute;
+        inset: 0;
+        height: 100%;
+        min-height: 0;
+        background: transparent;
+        pointer-events: none;
+        padding: 12px 16px;
+      }
+      #stick-base, #action-cluster {
+        pointer-events: auto;
+        opacity: 0.78;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="topbar">
+      <span class="brand">GAME CUP // DOOM</span>
+      <div class="top-actions">
+        <button class="mini-btn" id="btn-esc">ESC</button>
+        <button class="mini-btn" id="btn-run">RUN</button>
+        <button class="mini-btn" id="ad-btn">⚡ AD</button>
+      </div>
+    </div>
+
+    <div id="workspace">
+      <div id="stage">
+        <div id="dos-container"></div>
+
+        <div id="splash">
+          <h1>DOOM 1993</h1>
+          <p id="splash-msg">Real DOS Engine • Mobile Optimized<br>Tap Play to unlock audio & start.</p>
+          <button id="play-btn">▶ PLAY DOOM</button>
+        </div>
+      </div>
+
+      <div id="aux-bar">
+        <div class="aux-group">
+          <button class="mini-btn" id="btn-sl">◀ STR</button>
+          <button class="mini-btn" id="btn-sr">STR ▶</button>
+        </div>
+        <div class="aux-group">
+          <button class="mini-btn wep-btn" data-key="49">1</button>
+          <button class="mini-btn wep-btn" data-key="50">2</button>
+          <button class="mini-btn wep-btn" data-key="51">3</button>
+          <button class="mini-btn wep-btn" data-key="52">4</button>
+          <button class="mini-btn wep-btn" data-key="53">5</button>
+          <button class="mini-btn wep-btn" data-key="54">6</button>
+        </div>
+      </div>
+
+      <div id="gamepad">
+        <div id="stick-base">
+          <span class="dir-mark dir-u">▲</span>
+          <span class="dir-mark dir-d">▼</span>
+          <span class="dir-mark dir-l">◀</span>
+          <span class="dir-mark dir-r">▶</span>
+          <div id="stick-knob"></div>
+        </div>
+
+        <div id="action-cluster">
+          <button class="pad-btn" id="btn-use">USE</button>
+          <button class="pad-btn" id="btn-enter">OK</button>
+          <button class="pad-btn" id="btn-fire">FIRE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 1. تنظیمات مینی‌اپ تلگرام
+    const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+      if (tg.setHeaderColor) tg.setHeaderColor("#090909");
+      if (tg.setBackgroundColor) tg.setBackgroundColor("#090909");
+    }
+
+    function vibrate(type = "light") {
+      try {
+        if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(type);
+      } catch (_) {}
+    }
+
+    // 2. کدهای کلید استاندارد موتور js-dos v8 (GLFW)
+    const KEYS = {
+      UP: 265,
+      DOWN: 264,
+      LEFT: 263,
+      RIGHT: 262,
+      FIRE: 341,      // Left Ctrl
+      USE: 32,        // Space
+      ENTER: 257,     // Enter
+      ESC: 256,       // Escape
+      SHIFT: 340,     // Run
+      STRAFE_L: 44,   // ,
+      STRAFE_R: 46    // .
+    };
+
+    let ci = null;
+    let runLocked = false;
+    const pressedKeys = new Set();
+
+    function setKey(code, isDown) {
+      if (!ci) return;
+      if (isDown) {
+        if (!pressedKeys.has(code)) {
+          pressedKeys.add(code);
+          ci.sendKeyEvent(code, true);
+        }
+      } else {
+        if (pressedKeys.has(code)) {
+          pressedKeys.delete(code);
+          ci.sendKeyEvent(code, false);
+        }
+      }
+    }
+
+    function releaseAllKeys() {
+      if (!ci) return;
+      for (const code of Array.from(pressedKeys)) {
+        if (runLocked && code === KEYS.SHIFT) continue;
+        ci.sendKeyEvent(code, false);
+        pressedKeys.delete(code);
+      }
+    }
+
+    window.addEventListener("blur", releaseAllKeys);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) releaseAllKeys();
+    });
+
+    // 3. تشخیص خودکار فایل بازی در سرور (جلوگیری از خطای نام‌گذاری)
+    const BUNDLE_CANDIDATES = [
+      "./doom.jsdos",
+      "./Doom.jsdos",
+      "./doom.jsdos.zip",
+      "./Doom.jsdos.zip"
+    ];
+
+    async function findBundleUrl() {
+      for (const candidate of BUNDLE_CANDIDATES) {
+        try {
+          const res = await fetch(candidate, { method: "HEAD", cache: "no-cache" });
+          if (res.ok) return candidate;
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    // 4. شروع بازی با کلیک کاربر (باز شدن کامل صدا روی موبایل)
+    const playBtn = document.getElementById("play-btn");
+    const splash = document.getElementById("splash");
+    const splashMsg = document.getElementById("splash-msg");
+
+    playBtn.addEventListener("click", async () => {
+      vibrate("medium");
+
+      if (typeof Dos !== "function") {
+        splashMsg.innerHTML = "<b style='color:#ff5555'>موتور js-dos لود نشد.</b><br>اتصال اینترنت یا فیلترشکن را چک کنید و صفحه را رفرش نمایید.";
+        return;
+      }
+
+      playBtn.disabled = true;
+      playBtn.textContent = "CHECKING FILE...";
+
+      const bundleUrl = await findBundleUrl();
+      if (!bundleUrl) {
+        playBtn.disabled = false;
+        playBtn.textContent = "🔄 RETRY";
+        splashMsg.innerHTML = "<b style='color:#ff5555'>فایل doom.jsdos پیدا نشد!</b><br>فایل بازی را در همان پوشه کنار index.html روی گیت‌هاب آپلود کنید و دوباره بزنید.";
+        return;
+      }
+
+      playBtn.textContent = "LOADING DOOM...";
+
+      try {
+        Dos(document.getElementById("dos-container"), {
+          url: bundleUrl,
+          autoStart: true,
+          kiosk: true,
+          noCloud: true,
+          theme: "dark",
+          onEvent: (event, arg) => {
+            if (event === "ci-ready") {
+              ci = arg;
+              splash.style.display = "none";
+            }
+          }
+        });
+      } catch (err) {
+        playBtn.disabled = false;
+        playBtn.textContent = "🔄 RETRY";
+        splashMsg.textContent = "Error starting engine: " + err.message;
+      }
+    });
+
+    // 5. جوی‌استیک لمسی ۸ جهته با پشتیبانی همزمان حرکت + چرخش
+    const stickBase = document.getElementById("stick-base");
+    const stickKnob = document.getElementById("stick-knob");
+    let stickPointerId = null;
+
+    function updateStick(clientX, clientY) {
+      const rect = stickBase.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = rect.width * 0.36;
+
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+
+      stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+
+      const nx = dx / maxR;
+      const ny = dy / maxR;
+      const deadzone = 0.26;
+
+      setKey(KEYS.UP, ny < -deadzone);
+      setKey(KEYS.DOWN, ny > deadzone);
+      setKey(KEYS.LEFT, nx < -deadzone);
+      setKey(KEYS.RIGHT, nx > deadzone);
+    }
+
+    function resetStick() {
+      stickPointerId = null;
+      stickKnob.style.transform = "translate(0px, 0px)";
+      setKey(KEYS.UP, false);
+      setKey(KEYS.DOWN, false);
+      setKey(KEYS.LEFT, false);
+      setKey(KEYS.RIGHT, false);
+    }
+
+    stickBase.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (stickPointerId !== null) return;
+      stickPointerId = e.pointerId;
+      stickBase.setPointerCapture(e.pointerId);
+      updateStick(e.clientX, e.clientY);
+    });
+
+    stickBase.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== stickPointerId) return;
+      e.preventDefault();
+      updateStick(e.clientX, e.clientY);
+    });
+
+    stickBase.addEventListener("pointerup", (e) => {
+      if (e.pointerId === stickPointerId) resetStick();
+    });
+
+    stickBase.addEventListener("pointercancel", (e) => {
+      if (e.pointerId === stickPointerId) resetStick();
+    });
+
+    // 6. اتصال دکمه‌های چندلمسی (Multi-Touch)
+    function bindHoldButton(elementId, keyCode, hapticType = "light") {
+      const el = document.getElementById(elementId);
+      let activePid = null;
+
+      el.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        if (activePid !== null) return;
+        activePid = e.pointerId;
+        el.setPointerCapture(e.pointerId);
+        el.classList.add("pressed", "active");
+        setKey(keyCode, true);
+        vibrate(hapticType);
+      });
+
+      const release = (e) => {
+        if (e.pointerId !== activePid) return;
+        activePid = null;
+        el.classList.remove("pressed", "active");
+        setKey(keyCode, false);
+      };
+
+      el.addEventListener("pointerup", release);
+      el.addEventListener("pointercancel", release);
+    }
+
+    bindHoldButton("btn-fire", KEYS.FIRE, "medium");
+    bindHoldButton("btn-use", KEYS.USE, "light");
+    bindHoldButton("btn-enter", KEYS.ENTER, "light");
+    bindHoldButton("btn-esc", KEYS.ESC, "light");
+    bindHoldButton("btn-sl", KEYS.STRAFE_L, "light");
+    bindHoldButton("btn-sr", KEYS.STRAFE_R, "light");
+
+    // قفل دویدن (Always Run Toggle)
+    const runBtn = document.getElementById("btn-run");
+    runBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      runLocked = !runLocked;
+      runBtn.classList.toggle("active", runLocked);
+      setKey(KEYS.SHIFT, runLocked);
+      vibrate("light");
+    });
+
+    // دکمه‌های تعویض اسلحه ۱ تا ۶
+    document.querySelectorAll(".wep-btn").forEach((btn) => {
+      const code = Number(btn.dataset.key);
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        btn.classList.add("active");
+        setKey(code, true);
+        vibrate("light");
+        setTimeout(() => {
+          setKey(code, false);
+          btn.classList.remove("active");
+        }, 80);
+      });
+    });
+
+    // 7. تبلیغات Adsgram (پس از تایید پنل، شناسه خود را جایگزین کنید)
+    const ADSGRAM_BLOCK_ID = "YOUR_BLOCK_ID_HERE";
+    let AdController = null;
+    if (window.Adsgram && ADSGRAM_BLOCK_ID !== "YOUR_BLOCK_ID_HERE") {
+      AdController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+    }
+
+    document.getElementById("ad-btn").addEventListener("click", () => {
+      vibrate("light");
+      if (!AdController) {
+        alert("Adsgram ready! Set your Block ID after approval.");
+        return;
+      }
+      AdController.show().catch(() => {});
+    });
+  </script>
+</body>
+</html>
